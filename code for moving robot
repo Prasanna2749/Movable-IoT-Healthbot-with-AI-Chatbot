@@ -1,0 +1,82 @@
+#include <WiFi.h>
+#include <WebServer.h>
+// Replace with your credentials
+const char* ssid = "ESP32_Car";
+const char* password = "12345678";
+
+// Motor pins
+#define ENA 12
+#define ENB 13
+#define IN1 14
+#define IN2 27
+#define IN3 26
+#define IN4 25
+
+WebServer server(80);
+
+// Movement functions
+void stopCar() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, LOW);
+}
+
+void forward() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+}
+
+void backward() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+}
+
+void left() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+}
+
+void right() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+}
+
+void handleRoot() {
+  String html = "<html><head><title>ESP32 Car</title></head><body>";
+  html += "<h1>ESP32 Car Controller</h1>";
+  html += "<a href=\"/forward\">Forward</a><br>";
+  html += "<a href=\"/backward\">Backward</a><br>";
+  html += "<a href=\"/left\">Left</a><br>";
+  html += "<a href=\"/right\">Right</a><br>";
+  html += "<a href=\"/stop\">Stop</a><br>";
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  // Set motor pins as output
+  pinMode(ENA, OUTPUT); pinMode(ENB, OUTPUT);
+  pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+
+  analogWrite(ENA, 200); // Speed (0–255)
+  analogWrite(ENB, 200);
+
+  // Create Wi-Fi access point
+  WiFi.softAP(ssid, password);
+  Serial.println("Wi-Fi Access Point Started");
+  Serial.print("IP address: ");
+  Serial.println(WiFi.softAPIP());
+  // Web routes
+  server.on("/", handleRoot);
+  server.on("/forward", []() { forward(); server.send(200, "text/plain", "Moving Forward"); });
+  server.on("/backward", []() { backward(); server.send(200, "text/plain", "Moving Backward"); });
+  server.on("/left", []() { left(); server.send(200, "text/plain", "Turning Left"); });
+  server.on("/right", []() { right(); server.send(200, "text/plain", "Turning Right"); });
+  server.on("/stop", []() { stopCar(); server.send(200, "text/plain", "Stopped"); });
+  server.begin();
+}
+void loop() {
+  server.handleClient();
+}
